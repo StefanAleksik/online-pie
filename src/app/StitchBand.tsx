@@ -4,7 +4,7 @@ import { useId } from "react";
  * One repeat of a cross-stitch border (вез): a rhombus with a black heart on a running line.
  * `x` = red stitch, `o` = black stitch, `.` = bare linen.
  */
-const MOTIF = [
+export const MOTIF = [
   "x.x.x.x.x.x.",
   "............",
   "......x.....",

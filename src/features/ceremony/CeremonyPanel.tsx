@@ -1,8 +1,15 @@
 import type { Dispatch } from "react";
 import { recipientLabel } from "../../app/labels";
 import { ConfirmButton } from "../../app/ui";
-import { type CeremonyAction, type CeremonyState, currentRecipient } from "../../domain/ceremony";
+import {
+  type CeremonyAction,
+  type CeremonyState,
+  currentRecipient,
+  winnerOf,
+} from "../../domain/ceremony";
 import { useLocale } from "../../i18n";
+import { ceremonyHeadline } from "./prompt";
+import { RevealBlock } from "./RevealBlock";
 
 type CutState = Exclude<CeremonyState, { phase: "setup" }>;
 type Props = { state: CutState; dispatch: Dispatch<CeremonyAction> };
@@ -18,8 +25,19 @@ export function CeremonyPanel({ state, dispatch }: Props) {
       (r) => r?.kind === cutting.order[index]?.kind && r?.id === cutting.order[index]?.id,
     );
 
+  const winner = winnerOf(cutting);
+  const isWinner = (r: (typeof cutting.order)[number]) =>
+    state.phase === "revealed" && r.kind === winner?.kind && r.id === winner?.id;
+
   return (
     <>
+      {state.phase === "revealed" && (
+        <RevealBlock
+          headline={ceremonyHeadline(state, t)}
+          household={winner?.kind === "dedication"}
+          onPlayAgain={() => dispatch({ type: "playAgain" })}
+        />
+      )}
       <section aria-labelledby="progress-heading" className="space-y-4">
         <h2 id="progress-heading" className="font-display text-xl font-bold">
           {t.progress(done, cutting.order.length)}
@@ -42,6 +60,12 @@ export function CeremonyPanel({ state, dispatch }: Props) {
                 >
                   {recipientLabel(setup, recipient, t)}
                 </span>
+                {isWinner(recipient) && (
+                  <span
+                    aria-hidden="true"
+                    className="size-4 self-center rounded-full bg-radial-[at_35%_30%] from-coin-light to-coin ring-1 ring-coin/80"
+                  />
+                )}
                 {slice >= 0 && (
                   <span className="text-sm text-thread-soft">{t.sliceLabel(slice + 1)}</span>
                 )}

@@ -1,0 +1,93 @@
+import confetti from "canvas-confetti";
+import { useEffect, useState } from "react";
+import { Button } from "../../app/ui";
+import { ceremonyYear } from "../../domain/ceremonyYear";
+import { useLocale } from "../../i18n";
+import { renderShareCard, type ShareCardText } from "./shareCard";
+
+type Props = {
+  headline: string;
+  household: boolean;
+  onPlayAgain: () => void;
+};
+
+/** Shown on the runner once the coin is found: a wish for the year, sharing, and another pie. */
+export function RevealBlock({ headline, household, onPlayAgain }: Props) {
+  const { t } = useLocale();
+  const year = ceremonyYear(new Date());
+  const luck = household ? t.luckHousehold(year) : t.luckPerson(year);
+
+  useEffect(() => {
+    void confetti({
+      particleCount: 160,
+      spread: 80,
+      origin: { y: 0.45 },
+      colors: ["#9b1c23", "#c99a2e", "#f0cf6a", "#f1ece2"],
+      disableForReducedMotion: true,
+    });
+  }, []);
+
+  return (
+    <section className="space-y-5 text-center">
+      <p className="font-display text-xl font-bold text-balance">{luck}</p>
+      <ShareControls card={{ headline, luck }} year={year} />
+      <Button variant="primary" className="w-full" onClick={onPlayAgain}>
+        {t.playAgain}
+      </Button>
+    </section>
+  );
+}
+
+const canShareImages = () => {
+  if (typeof navigator.canShare !== "function") return false;
+  const probe = new File([""], "probe.png", { type: "image/png" });
+  return navigator.canShare({ files: [probe] });
+};
+
+function ShareControls({ card, year }: { card: ShareCardText; year: number }) {
+  const { t } = useLocale();
+  const [busy, setBusy] = useState(false);
+  const [shareable] = useState(canShareImages);
+  const fileName = `paricheto-${year}.png`;
+
+  async function run(action: (blob: Blob) => Promise<void>) {
+    setBusy(true);
+    try {
+      await action(await renderShareCard(card));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const share = (blob: Blob) =>
+    navigator
+      .share({
+        files: [new File([blob], fileName, { type: "image/png" })],
+        title: "Paricheto.mk",
+        text: `${card.headline} ${card.luck}`,
+      })
+      .catch((error: unknown) => {
+        if (!(error instanceof DOMException && error.name === "AbortError")) throw error;
+      });
+
+  const save = async (blob: Blob) => {
+    const url = URL.createObjectURL(blob);
+    const link = Object.assign(document.createElement("a"), { href: url, download: fileName });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  return (
+    <div className="flex justify-center">
+      {shareable ? (
+        <Button disabled={busy} onClick={() => run(share)}>
+          {t.share}
+        </Button>
+      ) : (
+        <Button disabled={busy} onClick={() => run(save)}>
+          {t.saveImage}
+        </Button>
+      )}
+    </div>
+  );
+}
