@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Paricheto.mk</title>
+  <defs>
+    <radialGradient id="g" cx="35%" cy="30%">
+      <stop offset="0" stop-color="#fff3c4"/>
+      <stop offset=".45" stop-color="#f0cf6a"/>
+      <stop offset="1" stop-color="#c99a2e"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="29" fill="url(#g)" stroke="#8a6414" stroke-width="3"/>
+  <g fill="#9a6f14">
+    <circle cx="32" cy="32" r="5.4"/>
+    <path d="M30.34 24.58L32.00 15.00L33.66 24.58ZM36.07 25.58L44.02 19.98L38.42 27.93ZM39.42 30.34L49.00 32.00L39.42 33.66ZM38.42 36.07L44.02 44.02L36.07 38.42ZM33.66 39.42L32.00 49.00L30.34 39.42ZM27.93 38.42L19.98 44.02L25.58 36.07ZM24.58 33.66L15.00 32.00L24.58 30.34ZM25.58 27.93L19.98 19.98L27.93 25.58Z"/>
+  </g>
+</svg>
