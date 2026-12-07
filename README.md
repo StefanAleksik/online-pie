@@ -7,7 +7,7 @@ them, and find out who gets the hidden coin (паричето) this year.
 
 1. **Setup.** Choose who is cutting (кум, кума, домаќин or домаќинка). Add people one by one
    or paste and upload a list (CSV/TXT, one person per row). Reorder or shuffle them, and
-   switch on the traditional slices such as *За Бога* or *За куќата*.
+   switch on the traditional slices such as _За Бога_ or _За куќата_.
 2. **Cutting.** The pie is split into one slice per recipient. The coin is "baked in" at a
    random slice, chosen with `crypto.getRandomValues`. The host taps a slice for each recipient
    in turn. Traditional slices are handed out first.
