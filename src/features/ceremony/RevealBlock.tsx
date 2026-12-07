@@ -1,5 +1,5 @@
 import confetti from "canvas-confetti";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../../app/ui";
 import { ceremonyYear } from "../../domain/ceremonyYear";
 import { useLocale } from "../../i18n";
@@ -17,18 +17,31 @@ export function RevealBlock({ headline, household, onPlayAgain }: Props) {
   const year = ceremonyYear(new Date());
   const luck = household ? t.luckHousehold(year) : t.luckPerson(year);
 
+  const confettiCanvas = useRef<HTMLCanvasElement>(null);
+
   useEffect(() => {
-    void confetti({
+    if (!confettiCanvas.current) return;
+    const fire = confetti.create(confettiCanvas.current, {
+      resize: true,
+      disableForReducedMotion: true,
+    });
+    void fire({
       particleCount: 160,
       spread: 80,
       origin: { y: 0.45 },
       colors: ["#9b1c23", "#c99a2e", "#f0cf6a", "#f1ece2"],
-      disableForReducedMotion: true,
     });
+    return () => fire.reset();
   }, []);
 
   return (
     <section className="space-y-5 text-center">
+      <canvas
+        ref={confettiCanvas}
+        aria-hidden="true"
+        tabIndex={-1}
+        className="pointer-events-none fixed inset-0 z-50 size-full"
+      />
       <p className="font-display text-xl font-bold text-balance">{luck}</p>
       <ShareControls card={{ headline, luck }} year={year} />
       <Button variant="primary" className="w-full" onClick={onPlayAgain}>

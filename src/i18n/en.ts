@@ -61,7 +61,8 @@ export const en: Messages = {
   pieLabel: "The pie",
   pickForPerson: (vocative, name) => `Come on, ${vocative}, pick a slice for ${name}`,
   pickDedication: (vocative, label) => `Come on, ${vocative}, pick the slice “${label}”`,
-  progress: (done, total) => `${done} of ${total} slices handed out`,
+  progress: (done, total) =>
+    total === 1 ? `${done} of 1 slice handed out` : `${done} of ${total} slices handed out`,
   upNext: "Next up",
   sliceLabel: (n) => `Slice ${n}`,
   sliceTaken: (n, name) => `Slice ${n}: ${name}`,

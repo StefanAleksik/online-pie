@@ -61,7 +61,8 @@ export const mk: Messages = {
   pieLabel: "Питата",
   pickForPerson: (vocative, name) => `Ајде ${vocative}, бирај парче за ${name}`,
   pickDedication: (vocative, label) => `Ајде ${vocative}, бирај го парчето „${label}“`,
-  progress: (done, total) => `Поделени ${done} од ${total} парчиња`,
+  progress: (done, total) =>
+    total === 1 ? `Поделени ${done} од 1 парче` : `Поделени ${done} од ${total} парчиња`,
   upNext: "Следни",
   sliceLabel: (n) => `Парче ${n}`,
   sliceTaken: (n, name) => `Парче ${n}: ${name}`,

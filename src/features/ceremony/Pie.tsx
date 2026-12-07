@@ -101,11 +101,13 @@ export function Pie({ mode, slices, coinSlice, onPick, label }: Props) {
         const taken = slice.takenBy !== null;
         const mid = (arc.startAngle + arc.endAngle) / 2;
         const isCoin = index === coinSlice;
-        const lift = mode === "revealed" && isCoin ? 34 : taken ? 16 : 0;
+        // A single slice is the whole pie: it stays in the tray.
+        const whole = slices.length === 1;
+        const lift = whole ? 0 : mode === "revealed" && isCoin ? 34 : taken ? 16 : 0;
         const dimmed = mode === "revealed" && !isCoin;
         const free = interactive && !taken;
         const wiggle = mode === "searching" && !reduceMotion;
-        const coinAt = towards(mid, RADIUS * (showTags ? 0.38 : 0.62));
+        const coinAt = whole ? { x: 0, y: 0 } : towards(mid, RADIUS * (showTags ? 0.38 : 0.62));
 
         return (
           <motion.g
@@ -147,7 +149,7 @@ export function Pie({ mode, slices, coinSlice, onPick, label }: Props) {
             />
             {showTags && taken && (
               <text
-                {...towards(mid, RADIUS * 0.76)}
+                {...towards(mid, RADIUS * (whole ? 0.45 : 0.76))}
                 textAnchor="middle"
                 dominantBaseline="middle"
                 fontSize={tagSize}
