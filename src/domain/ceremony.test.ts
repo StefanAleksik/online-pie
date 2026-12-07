@@ -3,14 +3,22 @@ import { add, namesOf, run } from "../test/ceremonyHelpers";
 import { seededSource } from "../test/seededSource";
 import {
   type CeremonyState,
+  type CutState,
   ceremonyReducer,
   currentRecipient,
+  handOutOrder,
   initialState,
   MAX_SLICES,
   planAddition,
+  sliceOfTurn,
   winnerOf,
 } from "./ceremony";
 import { randomInt, shuffle } from "./random";
+
+const cutState = (state: CeremonyState): CutState => {
+  if (state.phase === "setup") throw new Error("pie not cut yet");
+  return state;
+};
 
 describe("setup", () => {
   it("starts empty, in setup, with the кум cutting", () => {
@@ -45,8 +53,15 @@ describe("setup", () => {
 
   it("explains which names an import would skip, and why", () => {
     const { setup } = run(add(...Array.from({ length: MAX_SLICES - 2 }, (_, i) => `Г${i}`)));
-    expect(planAddition(setup, ["Г1", "Нов", "  ", "нов", "Втор", "Трет"])).toEqual({
-      accepted: ["Нов", "Втор"],
+    const candidates = ["Г1", " Нов ", "  ", "нов", "Втор", "Трет"].map((name, i) => ({
+      id: `n${i}`,
+      name,
+    }));
+    expect(planAddition(setup, candidates)).toEqual({
+      accepted: [
+        { id: "n1", name: "Нов" },
+        { id: "n4", name: "Втор" },
+      ],
       duplicates: ["Г1", "нов"],
       overLimit: ["Трет"],
     });
@@ -155,17 +170,14 @@ describe("starting the ceremony", () => {
     const [marija, petar] = before.setup.participants;
     expect(state).toMatchObject({
       phase: "picking",
-      cutting: {
-        order: [
-          { kind: "dedication", id: "preset:god" },
-          { kind: "dedication", id: "preset:house" },
-          { kind: "person", id: marija!.id },
-          { kind: "person", id: petar!.id },
-        ],
-        coinSlice: 2,
-        slices: [null, null, null, null],
-      },
+      cutting: { coinSlice: 2, slices: [null, null, null, null] },
     });
+    expect(handOutOrder(state.setup)).toEqual([
+      { kind: "dedication", dedication: { id: "preset:god", preset: "god" } },
+      { kind: "dedication", dedication: { id: "preset:house", preset: "house" } },
+      { kind: "person", participant: marija },
+      { kind: "person", participant: petar },
+    ]);
   });
 
   it("ignores a coin position outside the pie", () => {
@@ -178,16 +190,12 @@ describe("starting the ceremony", () => {
 describe("picking slices", () => {
   const cut = (coinIndex = 1) =>
     run(add("Марија", "Петар", "Јована"), { type: "start", coinIndex });
-  const cuttingOf = (state: CeremonyState) => {
-    if (state.phase === "setup") throw new Error("pie not cut yet");
-    return state.cutting;
-  };
-
   it("hands the chosen slice to whoever's turn it is, then moves on to the next person", () => {
-    const before = cut();
-    const [marija, petar] = cuttingOf(before).order;
-    const after = cuttingOf(ceremonyReducer(before, { type: "pickSlice", slice: 2 }));
-    expect(after.slices).toEqual([null, null, marija]);
+    const before = cutState(cut());
+    const [marija, petar] = handOutOrder(before.setup);
+    expect(currentRecipient(before)).toEqual(marija);
+    const after = cutState(ceremonyReducer(before, { type: "pickSlice", slice: 2 }));
+    expect(sliceOfTurn(after.cutting, 0)).toBe(2);
     expect(currentRecipient(after)).toEqual(petar);
   });
 
@@ -207,7 +215,7 @@ describe("picking slices", () => {
     const picks = [2, 0, 1].map((slice) => ({ type: "pickSlice", slice }) as const);
     const searching = picks.reduce(ceremonyReducer, cut());
     expect(searching.phase).toBe("searching");
-    expect(currentRecipient(cuttingOf(searching))).toBeUndefined();
+    expect(currentRecipient(cutState(searching))).toBeUndefined();
     expect(ceremonyReducer(searching, { type: "pickSlice", slice: 0 })).toBe(searching);
   });
 });
@@ -238,9 +246,10 @@ describe("finding the coin", () => {
   });
 
   it("names whoever received the coin slice as the winner, including a traditional slice", () => {
-    const state = handedOut();
-    if (state.phase === "setup") throw new Error("pie not cut");
-    expect(winnerOf(state.cutting)).toEqual({ kind: "dedication", id: "preset:house" });
+    expect(winnerOf(cutState(handedOut()))).toEqual({
+      kind: "dedication",
+      dedication: { id: "preset:house", preset: "house" },
+    });
   });
 
   it("goes back to the table for another pie, keeping everyone", () => {
@@ -268,11 +277,10 @@ describe("any full ceremony", () => {
         state = ceremonyReducer(state, { type: "pickSlice", slice });
       }
       if (state.phase !== "searching") throw new Error(`seed ${seed}: still ${state.phase}`);
-      const { order, slices: handedOut } = state.cutting;
-      expect(handedOut.toSorted((a, b) => a!.id.localeCompare(b!.id))).toEqual(
-        order.toSorted((a, b) => a.id.localeCompare(b.id)),
-      );
-      expect(order).toContainEqual(winnerOf(state.cutting));
+      const order = handOutOrder(state.setup);
+      const received = order.map((_, turn) => sliceOfTurn(state.cutting, turn));
+      expect(received.toSorted((a, b) => a - b)).toEqual([...order.keys()]);
+      expect(order).toContainEqual(winnerOf(state));
     }
   });
 });

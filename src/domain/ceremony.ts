@@ -1,4 +1,7 @@
-export type HostRole = "kum" | "kuma" | "domakjin" | "domakjinka";
+/** Who can be cutting the pie, as offered in setup. */
+export const HOST_ROLES = ["kum", "kuma", "domakjin", "domakjinka"] as const;
+export type HostRole = (typeof HOST_ROLES)[number];
+
 export type Participant = { id: string; name: string };
 
 /** Traditional slices, in the order they are handed out. */
@@ -15,18 +18,24 @@ export type Setup = {
 };
 
 /** Who a slice is handed to. */
-export type Recipient = { kind: "person" | "dedication"; id: string };
+export type Recipient =
+  | { kind: "person"; participant: Participant }
+  | { kind: "dedication"; dedication: Dedication };
 
-/** The cut pie: recipients in hand-out order, the slice hiding the coin, and who got each slice. */
-export type Cutting = {
-  order: Recipient[];
-  coinSlice: number;
-  slices: (Recipient | null)[];
-};
+/**
+ * The cut pie. Turns follow `handOutOrder(setup)`; `slices[i]` is the turn that received
+ * slice i (null while still in the tray), and `coinSlice` is where the coin was baked in.
+ */
+export type Cutting = { coinSlice: number; slices: (number | null)[] };
+
+export const CUT_PHASES = ["picking", "searching", "revealed"] as const;
 
 export type CeremonyState =
   | { phase: "setup"; setup: Setup }
-  | { phase: "picking" | "searching" | "revealed"; setup: Setup; cutting: Cutting };
+  | { phase: (typeof CUT_PHASES)[number]; setup: Setup; cutting: Cutting };
+
+/** Any state after the pie has been cut. */
+export type CutState = Extract<CeremonyState, { cutting: Cutting }>;
 
 type SetupAction =
   | { type: "setHostRole"; role: HostRole }
@@ -58,8 +67,13 @@ const normalizeName = (name: string) => name.trim().replace(/\s+/g, " ");
 /** Names are compared normalized and case-insensitively. */
 const nameKey = (name: string) => normalizeName(name).toLocaleLowerCase("mk");
 
-const sliceCount = (setup: Setup) => setup.participants.length + setup.dedications.length;
-const isFull = (setup: Setup) => sliceCount(setup) >= MAX_SLICES;
+/** How many slices the pie will be cut into. */
+export const sliceCount = (setup: Setup) => setup.participants.length + setup.dedications.length;
+export const isFull = (setup: Setup) => sliceCount(setup) >= MAX_SLICES;
+/** The pie can be cut once at least one person is at the table. */
+export const canStart = (setup: Setup) => setup.participants.length > 0;
+export const hasPreset = (setup: Setup, preset: DedicationPreset) =>
+  setup.dedications.some((d) => "preset" in d && d.preset === preset);
 
 /** Presets first in traditional order, then custom slices in the order they were added. */
 const presetRank = (d: Dedication) =>
@@ -67,61 +81,70 @@ const presetRank = (d: Dedication) =>
 const inTraditionalOrder = (dedications: Dedication[]) =>
   dedications.toSorted((a, b) => presetRank(a) - presetRank(b));
 
-export type AdditionPlan = { accepted: string[]; duplicates: string[]; overLimit: string[] };
+export type AdditionPlan = { accepted: Participant[]; duplicates: string[]; overLimit: string[] };
 
-/** Decides which of the given names can join the table; blank names are dropped silently. */
-export function planAddition(setup: Setup, names: readonly string[]): AdditionPlan {
+/** Decides which people can join the table (names normalized); blank names are dropped silently. */
+export function planAddition(setup: Setup, candidates: readonly Participant[]): AdditionPlan {
   const seen = new Set(setup.participants.map((p) => nameKey(p.name)));
   const room = MAX_SLICES - sliceCount(setup);
   const plan: AdditionPlan = { accepted: [], duplicates: [], overLimit: [] };
-  for (const raw of names) {
-    const name = normalizeName(raw);
+  for (const candidate of candidates) {
+    const name = normalizeName(candidate.name);
     const key = nameKey(name);
     if (!key) continue;
     if (seen.has(key)) plan.duplicates.push(name);
     else if (plan.accepted.length >= room) plan.overLimit.push(name);
     else {
       seen.add(key);
-      plan.accepted.push(name);
+      plan.accepted.push({ id: candidate.id, name });
     }
   }
   return plan;
 }
 
-/** Whose turn it is to receive a slice, or undefined once every slice is handed out. */
-export function currentRecipient(cutting: Cutting): Recipient | undefined {
-  const handedOut = cutting.slices.filter(Boolean).length;
-  return cutting.order[handedOut];
+/** Everyone who gets a slice, in turn: traditional slices first, then the people. */
+export function handOutOrder(setup: Setup): Recipient[] {
+  return [
+    ...setup.dedications.map((dedication) => ({ kind: "dedication" as const, dedication })),
+    ...setup.participants.map((participant) => ({ kind: "person" as const, participant })),
+  ];
 }
 
-/** Who received the slice with the coin (null until every slice is handed out). */
-export function winnerOf(cutting: Cutting): Recipient | null {
-  return cutting.slices[cutting.coinSlice] ?? null;
+export const handedOutCount = (cutting: Cutting) =>
+  cutting.slices.filter((turn) => turn !== null).length;
+
+/** Whose turn it is to receive a slice, or undefined once every slice is handed out. */
+export const currentRecipient = ({ setup, cutting }: CutState): Recipient | undefined =>
+  handOutOrder(setup)[handedOutCount(cutting)];
+
+/** The slice a turn received, or -1 if that turn hasn't come yet. */
+export const sliceOfTurn = (cutting: Cutting, turn: number) => cutting.slices.indexOf(turn);
+
+/** Whoever received the slice with the coin (undefined until it is handed out). */
+export function winnerOf({ setup, cutting }: CutState): Recipient | undefined {
+  const turn = cutting.slices[cutting.coinSlice];
+  return turn == null ? undefined : handOutOrder(setup)[turn];
 }
 
 export function ceremonyReducer(state: CeremonyState, action: CeremonyAction): CeremonyState {
   switch (action.type) {
     case "start": {
       const { setup } = state;
-      const order: Recipient[] = [
-        ...setup.dedications.map((d) => ({ kind: "dedication" as const, id: d.id })),
-        ...setup.participants.map((p) => ({ kind: "person" as const, id: p.id })),
-      ];
-      const coinInPie = Number.isInteger(action.coinIndex) && action.coinIndex >= 0;
-      if (state.phase !== "setup" || setup.participants.length === 0) return state;
-      if (!coinInPie || action.coinIndex >= order.length) return state;
+      const slices = sliceCount(setup);
+      const coinInPie =
+        Number.isInteger(action.coinIndex) && action.coinIndex >= 0 && action.coinIndex < slices;
+      if (state.phase !== "setup" || !canStart(setup) || !coinInPie) return state;
       return {
         phase: "picking",
         setup,
-        cutting: { order, coinSlice: action.coinIndex, slices: order.map(() => null) },
+        cutting: { coinSlice: action.coinIndex, slices: Array(slices).fill(null) },
       };
     }
     case "pickSlice": {
       if (state.phase !== "picking") return state;
       const { cutting } = state;
-      const recipient = currentRecipient(cutting);
-      if (!recipient || cutting.slices[action.slice] !== null) return state;
-      const slices = cutting.slices.with(action.slice, recipient);
+      if (cutting.slices[action.slice] !== null) return state;
+      const slices = cutting.slices.with(action.slice, handedOutCount(cutting));
       const phase = slices.includes(null) ? "picking" : "searching";
       return { ...state, phase, cutting: { ...cutting, slices } };
     }
@@ -146,15 +169,8 @@ function editSetup(setup: Setup, action: SetupAction): Setup {
     case "setHostRole":
       return { ...setup, hostRole: action.role };
     case "addParticipants": {
-      const plan = planAddition(
-        setup,
-        action.participants.map((p) => p.name),
-      );
-      const accepted = new Set(plan.accepted.map(nameKey));
-      const added = action.participants
-        .filter((p) => accepted.delete(nameKey(p.name)))
-        .map((p) => ({ id: p.id, name: normalizeName(p.name) }));
-      return added.length ? { ...setup, participants: [...participants, ...added] } : setup;
+      const { accepted } = planAddition(setup, action.participants);
+      return accepted.length ? { ...setup, participants: [...participants, ...accepted] } : setup;
     }
     case "removeParticipant":
       return { ...setup, participants: participants.filter((p) => p.id !== action.id) };
@@ -174,15 +190,15 @@ function editSetup(setup: Setup, action: SetupAction): Setup {
       return isPermutation ? { ...setup, participants: reordered } : setup;
     }
     case "togglePreset": {
-      const id = `preset:${action.preset}`;
-      if (dedications.some((d) => d.id === id)) {
-        return { ...setup, dedications: dedications.filter((d) => d.id !== id) };
+      if (hasPreset(setup, action.preset)) {
+        return {
+          ...setup,
+          dedications: dedications.filter((d) => !("preset" in d && d.preset === action.preset)),
+        };
       }
       if (isFull(setup)) return setup;
-      return {
-        ...setup,
-        dedications: inTraditionalOrder([...dedications, { id, preset: action.preset }]),
-      };
+      const preset: Dedication = { id: `preset:${action.preset}`, preset: action.preset };
+      return { ...setup, dedications: inTraditionalOrder([...dedications, preset]) };
     }
     case "addCustomDedication": {
       const label = normalizeName(action.label);

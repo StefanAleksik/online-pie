@@ -1,10 +1,13 @@
 import { arc as d3arc, pie as d3pie, type PieArcDatum } from "d3-shape";
-import { motion, useReducedMotion } from "motion/react";
-import { type KeyboardEvent, useId, useMemo } from "react";
+import { motion, type Transition, useReducedMotion } from "motion/react";
+import { type KeyboardEvent, useId } from "react";
+import { CRUST_EDGE, TRAY_STOPS } from "../../app/theme";
 import crustUrl from "../../assets/crust.webp";
+import type { CutState } from "../../domain/ceremony";
 import { Coin } from "./Coin";
+import { towards } from "./geometry";
 
-export type PieMode = "preview" | "picking" | "searching" | "revealed";
+type PieMode = "preview" | CutState["phase"];
 
 export type PieSlice = {
   /** Who received this slice, if anyone yet. */
@@ -24,26 +27,31 @@ type Props = {
 
 const RADIUS = 170;
 const VIEW = 210;
+/** Name tags only fit on slices of a pie cut this small or smaller. */
 const TAG_LIMIT = 12;
+/** How far a slice slides out of the tray once handed out, and the coin slice at the reveal. */
+const LIFT = { taken: 16, coin: 34 };
 
-const pieLayout = d3pie<unknown>()
+const SPRING: Transition = { type: "spring", stiffness: 240, damping: 22 };
+const wiggle = (index: number): Transition => ({
+  rotate: { duration: 0.6, delay: (index % 8) * 0.07, repeat: Infinity },
+});
+
+const pieLayout = d3pie<PieSlice>()
   .sort(null)
   .value(() => 1);
-const arcPath = d3arc<PieArcDatum<unknown>>().innerRadius(0).outerRadius(RADIUS).cornerRadius(2);
-
-const towards = (angle: number, distance: number) => ({
-  x: Math.sin(angle) * distance,
-  y: -Math.cos(angle) * distance,
-});
+const arcPath = d3arc<PieArcDatum<PieSlice>>().innerRadius(0).outerRadius(RADIUS).cornerRadius(2);
 
 /** A round pie in its baking tray (тава); slices slide out as they are handed out. */
 export function Pie({ mode, slices, coinSlice, onPick, label }: Props) {
   const id = useId();
   const reduceMotion = useReducedMotion();
-  const arcs = useMemo(() => pieLayout(slices.map(() => null)), [slices]);
   const interactive = mode === "picking" && onPick !== undefined;
+  // A single slice is the whole pie: it stays in the tray, with no cut lines.
+  const whole = slices.length === 1;
   const showTags = mode !== "preview" && slices.length <= TAG_LIMIT;
-  const tagSize = slices.length <= 6 ? 15 : 12;
+  const roomy = slices.length <= 6;
+  const searching = mode === "searching" && !reduceMotion;
 
   const pick = (index: number) => {
     if (interactive && slices[index]?.takenBy === null) onPick(index);
@@ -82,52 +90,41 @@ export function Pie({ mode, slices, coinSlice, onPick, label }: Props) {
           />
         </pattern>
         <radialGradient id={`${id}-bake`}>
-          <stop offset="70%" stopColor="#5a2c06" stopOpacity={0} />
-          <stop offset="100%" stopColor="#5a2c06" stopOpacity={0.45} />
+          <stop offset={CRUST_EDGE.from} stopColor={CRUST_EDGE.color} stopOpacity={0} />
+          <stop offset={1} stopColor={CRUST_EDGE.color} stopOpacity={CRUST_EDGE.opacity} />
         </radialGradient>
         <radialGradient id={`${id}-tray`} cx="40%" cy="35%">
-          <stop offset="0%" stopColor="#8a817b" />
-          <stop offset="60%" stopColor="#4d4642" />
-          <stop offset="100%" stopColor="#2b2523" />
+          {TRAY_STOPS.map(([offset, color]) => (
+            <stop key={offset} offset={offset} stopColor={color} />
+          ))}
         </radialGradient>
       </defs>
 
       <circle r={RADIUS + 16} fill={`url(#${id}-tray)`} />
       <circle r={RADIUS + 6} fill="#1f1a18" opacity={0.55} />
 
-      {arcs.map((arc, index) => {
-        const slice = slices[index];
-        if (!slice) return null;
+      {pieLayout(slices).map((arc) => {
+        const { data: slice, index } = arc;
+        const d = arcPath(arc) ?? "";
         const taken = slice.takenBy !== null;
         const mid = (arc.startAngle + arc.endAngle) / 2;
-        const isCoin = index === coinSlice;
-        // A single slice is the whole pie: it stays in the tray.
-        const whole = slices.length === 1;
-        const lift = whole ? 0 : mode === "revealed" && isCoin ? 34 : taken ? 16 : 0;
-        const dimmed = mode === "revealed" && !isCoin;
+        const revealedCoin = mode === "revealed" && index === coinSlice;
+        const lift = whole || !taken ? 0 : revealedCoin ? LIFT.coin : LIFT.taken;
         const free = interactive && !taken;
-        const wiggle = mode === "searching" && !reduceMotion;
         const coinAt = whole ? { x: 0, y: 0 } : towards(mid, RADIUS * (showTags ? 0.38 : 0.62));
 
         return (
           <motion.g
-            // biome-ignore lint/suspicious/noArrayIndexKey: slices are positions in the pie
             key={index}
             initial={false}
             animate={{
               ...towards(mid, lift),
-              opacity: dimmed ? 0.55 : 1,
-              rotate: wiggle ? [0, -2.5, 2.5, 0] : 0,
+              opacity: mode === "revealed" && !revealedCoin ? 0.55 : 1,
+              rotate: searching ? [0, -2.5, 2.5, 0] : 0,
             }}
-            transition={
-              reduceMotion
-                ? { duration: 0 }
-                : wiggle
-                  ? { rotate: { duration: 0.6, delay: (index % 8) * 0.07, repeat: Infinity } }
-                  : { type: "spring", stiffness: 240, damping: 22 }
-            }
+            transition={reduceMotion ? { duration: 0 } : searching ? wiggle(index) : SPRING}
             className={free ? "pie-slice pie-slice-free cursor-pointer" : "pie-slice"}
-            {...(interactive || mode !== "preview"
+            {...(mode !== "preview"
               ? {
                   role: "button",
                   "aria-label": slice.label,
@@ -138,27 +135,27 @@ export function Pie({ mode, slices, coinSlice, onPick, label }: Props) {
                 }
               : {})}
           >
-            <path d={arcPath(arc) ?? ""} fill={`url(#${id}-crust)`} />
+            <path d={d} fill={`url(#${id}-crust)`} />
             <path
-              d={arcPath(arc) ?? ""}
+              d={d}
               fill={`url(#${id}-bake)`}
               stroke="#6d3b12"
               strokeOpacity={0.7}
-              strokeWidth={slices.length > 1 ? 1.5 : 0}
+              strokeWidth={whole ? 0 : 1.5}
               className="pie-cut"
             />
-            {showTags && taken && (
+            {showTags && slice.takenBy !== null && (
               <text
                 {...towards(mid, RADIUS * (whole ? 0.45 : 0.76))}
                 textAnchor="middle"
                 dominantBaseline="middle"
-                fontSize={tagSize}
+                fontSize={roomy ? 15 : 12}
                 className="pie-tag"
               >
-                {truncate(slice.takenBy ?? "", slices.length <= 6 ? 14 : 10)}
+                {truncate(slice.takenBy, roomy ? 14 : 10)}
               </text>
             )}
-            {mode === "revealed" && isCoin && (
+            {revealedCoin && (
               <Coin x={coinAt.x} y={coinAt.y} r={Math.min(22, 8 + 120 / slices.length)} />
             )}
           </motion.g>

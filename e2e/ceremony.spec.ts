@@ -1,15 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { freeSlices, pasteGuests, pickSlices, pie } from "./helpers";
+import { cutPie, freeSlices, pickSlices, pie, seatGuests } from "./helpers";
 
 const GUESTS = ["Баба Цвета", "Марија", "Петар"];
 
 test("a whole ceremony: set the table, hand out every slice, find the coin, bake another", async ({
   page,
 }) => {
-  await page.goto("/");
-  await pasteGuests(page, GUESTS);
+  await seatGuests(page, GUESTS);
   await page.getByRole("button", { name: "За Бога" }).click();
-  await page.getByRole("button", { name: "Исечи ја питата" }).click();
+  await cutPie(page);
 
   await expect(
     page.getByRole("heading", { name: "Ајде куме, бирај го парчето „За Бога“" }),
@@ -31,9 +30,8 @@ test("a whole ceremony: set the table, hand out every slice, find the coin, bake
 });
 
 test("a reload in the middle of the ceremony resumes at the same turn", async ({ page }) => {
-  await page.goto("/");
-  await pasteGuests(page, GUESTS);
-  await page.getByRole("button", { name: "Исечи ја питата" }).click();
+  await seatGuests(page, GUESTS);
+  await cutPie(page);
   await pickSlices(page, 1);
   await expect(
     page.getByRole("heading", { name: "Ајде куме, бирај парче за Марија" }),
@@ -57,9 +55,8 @@ test("English stays chosen after a reload", async ({ page }) => {
 });
 
 test("the pie fits the screen and its slices can be tapped", async ({ page }) => {
-  await page.goto("/");
-  await pasteGuests(page, GUESTS);
-  await page.getByRole("button", { name: "Исечи ја питата" }).click();
+  await seatGuests(page, GUESTS);
+  await cutPie(page);
 
   const viewport = page.viewportSize();
   const box = await pie(page).boundingBox();

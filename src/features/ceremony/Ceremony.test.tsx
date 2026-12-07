@@ -1,10 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { App } from "../../app/App";
 import { cutPie, headline, pie, slice } from "../../test/ceremonyFlow";
-
-afterEach(() => vi.restoreAllMocks());
 
 describe("handing out the slices", () => {
   it("cuts one slice per recipient and asks the host, by role, to pick the first one", async () => {

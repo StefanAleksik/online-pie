@@ -1,10 +1,14 @@
 import { expect, type Page } from "@playwright/test";
 
-export async function pasteGuests(page: Page, names: string[]) {
+/** Opens a fresh table and seats the guests by pasting a list. */
+export async function seatGuests(page: Page, names: string[]) {
+  await page.goto("/");
   await page.getByText("Додај повеќе одеднаш").click();
   await page.getByRole("textbox", { name: "Листа со имиња" }).fill(names.join("\n"));
   await page.getByRole("button", { name: "Додај ги од листата" }).click();
 }
+
+export const cutPie = (page: Page) => page.getByRole("button", { name: "Исечи ја питата" }).click();
 
 export const pie = (page: Page) => page.getByRole("group", { name: "Питата" });
 

@@ -1,13 +1,8 @@
-import type { DedicationPreset, HostRole } from "../domain/ceremony";
+import type { AdditionPlan, DedicationPreset, HostRole } from "../domain/ceremony";
 
 export type Locale = "mk" | "en";
 
-export type AdditionReport = {
-  added: number;
-  duplicates: string[];
-  overLimit: string[];
-  skippedBlank: number;
-};
+export type AdditionReport = AdditionPlan & { skippedBlank: number };
 
 /** Every user-facing string; each locale must provide all of them. */
 export type Messages = {
@@ -57,7 +52,6 @@ export type Messages = {
   pickForPerson: (vocative: string, name: string) => string;
   pickDedication: (vocative: string, label: string) => string;
   progress: (done: number, total: number) => string;
-  upNext: string;
   sliceLabel: (n: number) => string;
   sliceTaken: (n: number, name: string) => string;
   startOver: string;

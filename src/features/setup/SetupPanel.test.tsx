@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { App } from "../../app/App";
+import { addGuests, nameInput } from "../../test/ceremonyFlow";
 
 const setup = () => {
   const user = userEvent.setup();
@@ -17,11 +18,6 @@ const guests = () => {
         .map((li) => li.textContent)
     : [];
 };
-const nameInput = () => screen.getByRole("textbox", { name: "Име на гостинот" });
-
-async function addGuests(user: ReturnType<typeof userEvent.setup>, ...names: string[]) {
-  for (const name of names) await user.type(nameInput(), `${name}{Enter}`);
-}
 
 describe("setting the table", () => {
   it("invites you to add the first guest", () => {

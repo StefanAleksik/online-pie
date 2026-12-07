@@ -1,6 +1,11 @@
 import { type Dispatch, useEffect, useRef } from "react";
 import { recipientLabel } from "../../app/labels";
-import type { CeremonyAction, CeremonyState } from "../../domain/ceremony";
+import {
+  type CeremonyAction,
+  type CeremonyState,
+  handOutOrder,
+  sliceCount,
+} from "../../domain/ceremony";
 import { useLocale } from "../../i18n";
 import { Pie, type PieSlice } from "./Pie";
 import { ceremonyHeadline } from "./prompt";
@@ -19,7 +24,7 @@ export function PieStage({ state, dispatch }: Props) {
   }, [cutting]);
 
   if (state.phase === "setup") {
-    const count = Math.max(1, state.setup.participants.length + state.setup.dedications.length);
+    const count = Math.max(1, sliceCount(state.setup));
     const slices: PieSlice[] = Array.from({ length: count }, () => ({ takenBy: null, label: "" }));
     return (
       <div className="mx-auto w-full max-w-60 sm:max-w-sm lg:max-w-xl lg:pt-6">
@@ -29,8 +34,10 @@ export function PieStage({ state, dispatch }: Props) {
   }
 
   const { setup, cutting: cut } = state;
-  const slices: PieSlice[] = cut.slices.map((recipient, index) => {
-    const name = recipient ? recipientLabel(setup, recipient, t) : null;
+  const order = handOutOrder(setup);
+  const slices: PieSlice[] = cut.slices.map((turn, index) => {
+    const recipient = turn === null ? undefined : order[turn];
+    const name = recipient ? recipientLabel(recipient, t) : null;
     return {
       takenBy: name,
       label: name === null ? t.sliceLabel(index + 1) : t.sliceTaken(index + 1, name),

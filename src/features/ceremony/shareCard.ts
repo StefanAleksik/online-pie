@@ -1,21 +1,17 @@
-import { MOTIF } from "../../app/StitchBand";
+import { MOTIF, stitches } from "../../app/StitchBand";
+import { COIN_SHADES, CRUST_EDGE, FONTS, THEME, TRAY_STOPS } from "../../app/theme";
 import crustUrl from "../../assets/crust.webp";
 import woodUrl from "../../assets/wood.webp";
+import { coinRays } from "./geometry";
 
 export type ShareCardText = { headline: string; luck: string };
 
 const SIZE = 1080;
 const PIE = { x: SIZE / 2, y: 400, r: 270 };
 const LINEN_TOP = 760;
-const COLORS = {
-  walnut: "#4a2a14",
-  linen: "#f1ece2",
-  thread: "#231614",
-  threadSoft: "#5b4a40",
-  vez: "#9b1c23",
-  coin: "#c99a2e",
-  coinLight: "#f0cf6a",
-};
+const STITCH_CELL = 7;
+const DISPLAY_FONT = `800 64px ${FONTS.display}`;
+const SANS_FONT = `500 36px ${FONTS.sans}`;
 
 /** Greedy word wrap; a word wider than the line gets a line of its own. */
 export function wrapLines(
@@ -53,9 +49,9 @@ export async function renderShareCard({ headline, luck }: ShareCardText): Promis
   drawCoin(ctx, PIE.x, PIE.y, 74);
   drawLinen(ctx, headline, luck);
 
-  ctx.font = '800 44px "Alegreya Variable", Georgia, serif';
+  ctx.font = `800 44px ${FONTS.display}`;
   ctx.textAlign = "left";
-  ctx.fillStyle = COLORS.linen;
+  ctx.fillStyle = THEME.linen;
   ctx.fillText("Paricheto.mk", 56, 84);
 
   return new Promise((resolve, reject) =>
@@ -76,14 +72,11 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
 }
 
 async function fontsReady() {
-  await Promise.allSettled([
-    document.fonts?.load('800 64px "Alegreya Variable"'),
-    document.fonts?.load('500 36px "Alegreya Sans"'),
-  ]);
+  await Promise.allSettled([document.fonts?.load(DISPLAY_FONT), document.fonts?.load(SANS_FONT)]);
 }
 
 function drawTable(ctx: CanvasRenderingContext2D, wood: HTMLImageElement | null) {
-  ctx.fillStyle = COLORS.walnut;
+  ctx.fillStyle = THEME.walnut;
   ctx.fillRect(0, 0, SIZE, SIZE);
   const pattern = wood && ctx.createPattern(wood, "repeat");
   if (pattern) {
@@ -104,9 +97,7 @@ function drawPie(ctx: CanvasRenderingContext2D, crust: HTMLImageElement | null) 
   ctx.shadowBlur = 40;
   ctx.shadowOffsetY = 18;
   const tray = ctx.createRadialGradient(x - 80, y - 90, 40, x, y, r + 26);
-  tray.addColorStop(0, "#8a817b");
-  tray.addColorStop(0.6, "#4d4642");
-  tray.addColorStop(1, "#2b2523");
+  for (const [offset, color] of TRAY_STOPS) tray.addColorStop(offset, color);
   ctx.fillStyle = tray;
   circle(ctx, x, y, r + 26);
   ctx.fill();
@@ -118,9 +109,10 @@ function drawPie(ctx: CanvasRenderingContext2D, crust: HTMLImageElement | null) 
   ctx.fillStyle = "#d9a35a";
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
   if (crust) ctx.drawImage(crust, x - r, y - r, r * 2, r * 2);
-  const bake = ctx.createRadialGradient(x, y, r * 0.7, x, y, r);
-  bake.addColorStop(0, "rgb(90 44 6 / 0)");
-  bake.addColorStop(1, "rgb(90 44 6 / 0.45)");
+  const bake = ctx.createRadialGradient(x, y, r * CRUST_EDGE.from, x, y, r);
+  bake.addColorStop(0, `${CRUST_EDGE.color}00`); // same brown, fully transparent
+  bake.addColorStop(1, CRUST_EDGE.color);
+  ctx.globalAlpha = CRUST_EDGE.opacity;
   ctx.fillStyle = bake;
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
   ctx.restore();
@@ -135,73 +127,61 @@ function drawCoin(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
   ctx.fill();
 
   const gold = ctx.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.1, x, y, r);
-  gold.addColorStop(0, "#fff3c4");
-  gold.addColorStop(0.45, COLORS.coinLight);
-  gold.addColorStop(1, COLORS.coin);
+  gold.addColorStop(0, COIN_SHADES.shine);
+  gold.addColorStop(0.45, THEME.coinLight);
+  gold.addColorStop(1, THEME.coin);
   ctx.fillStyle = gold;
   circle(ctx, x, y, r);
   ctx.fill();
   ctx.lineWidth = 4;
-  ctx.strokeStyle = "#8a6414";
+  ctx.strokeStyle = COIN_SHADES.rim;
   ctx.stroke();
 
-  ctx.fillStyle = "#a87b1d";
+  ctx.fillStyle = COIN_SHADES.engraving;
   circle(ctx, x, y, r * 0.2);
   ctx.fill();
-  for (let i = 0; i < 8; i++) {
-    const angle = (i * Math.PI) / 4;
-    const at = (radius: number, offset: number) =>
-      [x + Math.sin(angle + offset) * radius, y - Math.cos(angle + offset) * radius] as const;
-    ctx.beginPath();
-    ctx.moveTo(...at(r * 0.28, -0.22));
-    ctx.lineTo(...at(r * 0.62, 0));
-    ctx.lineTo(...at(r * 0.28, 0.22));
-    ctx.closePath();
-    ctx.fill();
-  }
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fill(new Path2D(coinRays(r)));
+  ctx.restore();
 }
 
 function drawLinen(ctx: CanvasRenderingContext2D, headline: string, luck: string) {
-  ctx.fillStyle = COLORS.linen;
+  ctx.fillStyle = THEME.linen;
   ctx.fillRect(0, LINEN_TOP, SIZE, SIZE - LINEN_TOP);
   drawStitches(ctx, LINEN_TOP + 18);
 
   ctx.textAlign = "center";
-  ctx.fillStyle = COLORS.thread;
-  ctx.font = '800 64px "Alegreya Variable", Georgia, serif';
+  ctx.fillStyle = THEME.thread;
+  ctx.font = DISPLAY_FONT;
   const lines = wrapLines(headline, SIZE - 140, (s) => ctx.measureText(s).width).slice(0, 2);
   const headlineTop = lines.length > 1 ? 890 : 920;
   lines.forEach((line, i) => {
     ctx.fillText(line, SIZE / 2, headlineTop + i * 72);
   });
 
-  ctx.fillStyle = COLORS.threadSoft;
-  ctx.font = '500 36px "Alegreya Sans", system-ui, sans-serif';
+  ctx.fillStyle = THEME.threadSoft;
+  ctx.font = SANS_FONT;
   ctx.fillText(luck, SIZE / 2, headlineTop + lines.length * 72 + 8, SIZE - 120);
 }
 
 /** The runner's cross-stitch band, stitched across the top of the linen. */
 function drawStitches(ctx: CanvasRenderingContext2D, top: number) {
-  const cell = 7;
-  const repeat = (MOTIF[0]?.length ?? 1) * cell;
+  const repeat = (MOTIF[0]?.length ?? 1) * STITCH_CELL;
+  const red = new Path2D(stitches("x", STITCH_CELL));
+  const black = new Path2D(stitches("o", STITCH_CELL));
+  ctx.save();
   ctx.lineWidth = 2;
   ctx.lineCap = "round";
+  ctx.translate(0, top);
   for (let left = 0; left < SIZE; left += repeat) {
-    MOTIF.forEach((row, y) => {
-      [...row].forEach((mark, x) => {
-        if (mark === ".") return;
-        const [l, t] = [left + x * cell + 1.5, top + y * cell + 1.5];
-        const [r, b] = [l + cell - 3, t + cell - 3];
-        ctx.strokeStyle = mark === "x" ? COLORS.vez : COLORS.thread;
-        ctx.beginPath();
-        ctx.moveTo(l, t);
-        ctx.lineTo(r, b);
-        ctx.moveTo(r, t);
-        ctx.lineTo(l, b);
-        ctx.stroke();
-      });
-    });
+    ctx.strokeStyle = THEME.vez;
+    ctx.stroke(red);
+    ctx.strokeStyle = THEME.thread;
+    ctx.stroke(black);
+    ctx.translate(repeat, 0);
   }
+  ctx.restore();
 }
 
 function circle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {

@@ -1,4 +1,4 @@
-import sponsorLogo from "./assets/sponsor-little-dinos.jpg";
+import sponsorLogo from "./assets/sponsor-little-dinos.webp";
 
 /** How long everyone "searches" their slice before the coin is revealed. */
 export const SUSPENSE_MS = 3000;

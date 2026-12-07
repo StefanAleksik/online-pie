@@ -1,6 +1,8 @@
 import type { AdditionReport, Messages } from "./types";
 
 const listOf = (names: string[]) => names.join(", ");
+const plurals = new Intl.PluralRules("mk");
+const slices = (n: number) => (plurals.select(n) === "one" ? "парче" : "парчиња");
 
 export const mk: Messages = {
   tagline: "Пита со париче",
@@ -22,7 +24,7 @@ export const mk: Messages = {
   uploadFile: "Подигни датотека",
   importReport: (r: AdditionReport) =>
     [
-      `Додадени: ${r.added}.`,
+      `Додадени: ${r.accepted.length}.`,
       r.duplicates.length ? `Веќе на маса: ${listOf(r.duplicates)}.` : "",
       r.overLimit.length ? `Нема место за: ${listOf(r.overLimit)}.` : "",
       r.skippedBlank ? `Прескокнати празни редови: ${r.skippedBlank}.` : "",
@@ -40,7 +42,7 @@ export const mk: Messages = {
   confirmClearAll: "Ќе се избришат сите гости и посебни парчиња.",
   confirmClearYes: "Да, исчисти",
   cancel: "Откажи",
-  sliceCount: (n, max) => `${n} од ${max} парчиња`,
+  sliceCount: (n, max) => `${n} од ${max} ${slices(max)}`,
 
   dedicationsHeading: "Парчиња по обичај",
   dedicationsHint: "Се делат први. Ако паричето падне во нив, среќата е за целиот дом.",
@@ -61,9 +63,7 @@ export const mk: Messages = {
   pieLabel: "Питата",
   pickForPerson: (vocative, name) => `Ајде ${vocative}, бирај парче за ${name}`,
   pickDedication: (vocative, label) => `Ајде ${vocative}, бирај го парчето „${label}“`,
-  progress: (done, total) =>
-    total === 1 ? `Поделени ${done} од 1 парче` : `Поделени ${done} од ${total} парчиња`,
-  upNext: "Следни",
+  progress: (done, total) => `Поделени ${done} од ${total} ${slices(total)}`,
   sliceLabel: (n) => `Парче ${n}`,
   sliceTaken: (n, name) => `Парче ${n}: ${name}`,
   startOver: "Почни одново",

@@ -3,11 +3,16 @@ import { dedicationLabel } from "../../app/labels";
 import { Button, ConfirmButton, Icon, IconButton } from "../../app/ui";
 import {
   type CeremonyAction,
+  canStart,
   DEDICATION_PRESETS,
+  HOST_ROLES,
   type HostRole,
+  hasPreset,
+  isFull,
   MAX_SLICES,
   planAddition,
   type Setup,
+  sliceCount,
 } from "../../domain/ceremony";
 import { parseNames } from "../../domain/parseNames";
 import { randomInt, shuffle } from "../../domain/random";
@@ -15,14 +20,10 @@ import { useLocale } from "../../i18n";
 
 type Props = { setup: Setup; dispatch: Dispatch<CeremonyAction> };
 
-const HOST_ROLES: HostRole[] = ["kum", "kuma", "domakjin", "domakjinka"];
-
-const sliceTotal = (setup: Setup) => setup.participants.length + setup.dedications.length;
-
 export function SetupPanel({ setup, dispatch }: Props) {
   const { t } = useLocale();
-  const total = sliceTotal(setup);
-  const hasGuests = setup.participants.length > 0;
+  const total = sliceCount(setup);
+  const hasGuests = canStart(setup);
   const startHintId = useId();
 
   return (
@@ -86,18 +87,14 @@ function Guests({ setup, dispatch }: Props) {
   const headingId = useId();
   const [name, setName] = useState("");
   const [status, setStatus] = useState("");
-  const full = sliceTotal(setup) >= MAX_SLICES;
+  const full = isFull(setup);
   const { participants } = setup;
 
   /** Adds the names that fit and returns what was skipped. */
   function addNames(names: string[]) {
-    const plan = planAddition(setup, names);
-    if (plan.accepted.length) {
-      dispatch({
-        type: "addParticipants",
-        participants: plan.accepted.map((n) => ({ id: crypto.randomUUID(), name: n })),
-      });
-    }
+    const candidates = names.map((n) => ({ id: crypto.randomUUID(), name: n }));
+    const plan = planAddition(setup, candidates);
+    if (plan.accepted.length) dispatch({ type: "addParticipants", participants: plan.accepted });
     return plan;
   }
 
@@ -111,7 +108,7 @@ function Guests({ setup, dispatch }: Props) {
   function addMany(text: string) {
     const { names, skippedBlank } = parseNames(text);
     const plan = addNames(names);
-    setStatus(t.importReport({ ...plan, added: plan.accepted.length, skippedBlank }));
+    setStatus(t.importReport({ ...plan, skippedBlank }));
   }
 
   return (
@@ -274,8 +271,7 @@ function Dedications({ setup, dispatch }: Props) {
   const { t } = useLocale();
   const headingId = useId();
   const [label, setLabel] = useState("");
-  const full = sliceTotal(setup) >= MAX_SLICES;
-  const active = new Set(setup.dedications.map((d) => d.id));
+  const full = isFull(setup);
   const custom = setup.dedications.filter((d) => !("preset" in d));
 
   return (
@@ -288,7 +284,7 @@ function Dedications({ setup, dispatch }: Props) {
       </div>
       <div className="flex flex-wrap gap-2">
         {DEDICATION_PRESETS.map((preset) => {
-          const on = active.has(`preset:${preset}`);
+          const on = hasPreset(setup, preset);
           return (
             <button
               key={preset}

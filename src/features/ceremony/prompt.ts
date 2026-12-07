@@ -1,30 +1,21 @@
 import { recipientLabel } from "../../app/labels";
-import {
-  type CeremonyState,
-  currentRecipient,
-  type Recipient,
-  winnerOf,
-} from "../../domain/ceremony";
+import { type CutState, currentRecipient, winnerOf } from "../../domain/ceremony";
 import type { Messages } from "../../i18n";
-
-type CutState = Exclude<CeremonyState, { phase: "setup" }>;
 
 /** The headline above the pie: whose turn it is, the search, or who found the coin. */
 export function ceremonyHeadline(state: CutState, t: Messages): string {
-  const { setup, cutting } = state;
-  const label = (r: Recipient) => recipientLabel(setup, r, t);
   if (state.phase === "searching") return t.searching;
   if (state.phase === "revealed") {
-    const winner = winnerOf(cutting);
+    const winner = winnerOf(state);
     if (!winner) return "";
-    return winner.kind === "person"
-      ? t.winnerPerson(label(winner))
-      : t.winnerDedication(label(winner));
+    const name = recipientLabel(winner, t);
+    return winner.kind === "person" ? t.winnerPerson(name) : t.winnerDedication(name);
   }
-  const next = currentRecipient(cutting);
+  const next = currentRecipient(state);
   if (!next) return "";
-  const vocative = t.vocative[setup.hostRole];
+  const vocative = t.vocative[state.setup.hostRole];
+  const name = recipientLabel(next, t);
   return next.kind === "person"
-    ? t.pickForPerson(vocative, label(next))
-    : t.pickDedication(vocative, label(next));
+    ? t.pickForPerson(vocative, name)
+    : t.pickDedication(vocative, name);
 }

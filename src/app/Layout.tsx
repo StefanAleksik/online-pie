@@ -23,8 +23,10 @@ export function Layout({ children }: { children: ReactNode }) {
             <img
               src={sponsor.image}
               alt={sponsor.name}
-              width={956}
-              height={347}
+              width={400}
+              height={145}
+              loading="lazy"
+              decoding="async"
               className="h-12 w-auto rounded-md ring-1 ring-linen/25"
             />
           </a>

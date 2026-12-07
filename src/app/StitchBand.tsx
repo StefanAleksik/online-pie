@@ -20,20 +20,24 @@ export const MOTIF = [
   "x.x.x.x.x.x.",
 ];
 
+/** Width of one stitch cell on screen. */
 const CELL = 5;
 
-function stitches(mark: "x" | "o"): string {
+/** One repeat of the motif's stitches of one colour, as an SVG path of little crosses. */
+export function stitches(mark: "x" | "o", cell: number): string {
+  const inset = cell / 5;
   return MOTIF.flatMap((row, y) =>
-    [...row].flatMap((cell, x) => {
-      if (cell !== mark) return [];
-      const [l, t, r, b] = [x * CELL + 1, y * CELL + 1, (x + 1) * CELL - 1, (y + 1) * CELL - 1];
+    [...row].flatMap((symbol, x) => {
+      if (symbol !== mark) return [];
+      const [l, t] = [x * cell + inset, y * cell + inset];
+      const [r, b] = [(x + 1) * cell - inset, (y + 1) * cell - inset];
       return [`M${l} ${t}L${r} ${b}M${r} ${t}L${l} ${b}`];
     }),
   ).join("");
 }
 
-const RED_PATH = stitches("x");
-const BLACK_PATH = stitches("o");
+const RED_PATH = stitches("x", CELL);
+const BLACK_PATH = stitches("o", CELL);
 
 /** Decorative embroidered band for the ends of the linen runner. */
 export function StitchBand({ className = "" }: { className?: string }) {

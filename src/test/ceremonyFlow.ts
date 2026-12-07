@@ -4,14 +4,19 @@ import { vi } from "vitest";
 
 export type User = ReturnType<typeof userEvent.setup>;
 
+export const nameInput = () => screen.getByRole("textbox", { name: "Име на гостинот" });
+
+/** Seats the guests one by one, as typed into the name box. */
+export async function addGuests(user: User, ...names: string[]) {
+  for (const name of names) await user.type(nameInput(), `${name}{Enter}`);
+}
+
 /** Seats the guests, picks the role and cuts the pie. The coin goes into slice `coinSlice`. */
 export async function cutPie(
   user: User,
   { guests = ["Марија", "Петар"], role = "Кум", god = false, coinSlice = 0 } = {},
 ) {
-  for (const name of guests) {
-    await user.type(screen.getByRole("textbox", { name: "Име на гостинот" }), `${name}{Enter}`);
-  }
+  await addGuests(user, ...guests);
   await user.click(screen.getByRole("radio", { name: role }));
   if (god) await user.click(screen.getByRole("button", { name: "За Бога" }));
   vi.spyOn(crypto, "getRandomValues").mockImplementationOnce((buffer) => {

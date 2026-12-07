@@ -1,6 +1,8 @@
 import type { AdditionReport, Messages } from "./types";
 
 const listOf = (names: string[]) => names.join(", ");
+const plurals = new Intl.PluralRules("en");
+const slices = (n: number) => (plurals.select(n) === "one" ? "slice" : "slices");
 
 export const en: Messages = {
   tagline: "The New Year pie with a hidden coin",
@@ -22,7 +24,7 @@ export const en: Messages = {
   uploadFile: "Upload a file",
   importReport: (r: AdditionReport) =>
     [
-      `Added: ${r.added}.`,
+      `Added: ${r.accepted.length}.`,
       r.duplicates.length ? `Already at the table: ${listOf(r.duplicates)}.` : "",
       r.overLimit.length ? `No room for: ${listOf(r.overLimit)}.` : "",
       r.skippedBlank ? `Skipped empty rows: ${r.skippedBlank}.` : "",
@@ -40,7 +42,7 @@ export const en: Messages = {
   confirmClearAll: "All guests and traditional slices will be removed.",
   confirmClearYes: "Yes, clear",
   cancel: "Cancel",
-  sliceCount: (n, max) => `${n} of ${max} slices`,
+  sliceCount: (n, max) => `${n} of ${max} ${slices(max)}`,
 
   dedicationsHeading: "Traditional slices",
   dedicationsHint: "Handed out first. If the coin lands in one, the whole household is lucky.",
@@ -61,9 +63,7 @@ export const en: Messages = {
   pieLabel: "The pie",
   pickForPerson: (vocative, name) => `Come on, ${vocative}, pick a slice for ${name}`,
   pickDedication: (vocative, label) => `Come on, ${vocative}, pick the slice “${label}”`,
-  progress: (done, total) =>
-    total === 1 ? `${done} of 1 slice handed out` : `${done} of ${total} slices handed out`,
-  upNext: "Next up",
+  progress: (done, total) => `${done} of ${total} ${slices(total)} handed out`,
   sliceLabel: (n) => `Slice ${n}`,
   sliceTaken: (n, name) => `Slice ${n}: ${name}`,
   startOver: "Start over",

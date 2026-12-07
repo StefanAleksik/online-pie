@@ -48,11 +48,19 @@ describe("persistence", () => {
       serialize(phases.picking()).replace('"coinSlice":3', '"coinSlice":9'),
     ],
     [
-      "a slice given to a stranger",
-      serialize(phases.searching()).replace(
-        /"slices":\[\{"kind":"person","id":"[^"]+"/,
-        '"slices":[{"kind":"person","id":"ghost"',
+      "a turn that never came",
+      serialize(phases.searching()).replace('"slices":[0]', '"slices":[1]'),
+    ],
+    [
+      "one turn holding two slices",
+      serialize(phases.picking()).replace(
+        '"slices":[0,null,null,null]',
+        '"slices":[0,0,null,null]',
       ),
+    ],
+    [
+      "a pie cut for a different table",
+      serialize(phases.picking()).replace('"slices":[0,null,null,null]', '"slices":[0,null,null]'),
     ],
   ])("starts fresh when it finds %s", (_, saved) => {
     expect(deserialize(saved)).toBe(initialState);

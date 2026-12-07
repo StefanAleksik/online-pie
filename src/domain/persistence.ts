@@ -1,13 +1,14 @@
 import {
   type CeremonyState,
+  CUT_PHASES,
   type Cutting,
   DEDICATION_PRESETS,
   type Dedication,
-  type HostRole,
+  HOST_ROLES,
   initialState,
   type Participant,
-  type Recipient,
   type Setup,
+  sliceCount,
 } from "./ceremony";
 
 const VERSION = 1;
@@ -39,12 +40,8 @@ const isString = (value: unknown): value is string => typeof value === "string";
 const isArrayOf = <T>(value: unknown, item: (v: unknown) => v is T): value is T[] =>
   Array.isArray(value) && value.every(item);
 
-const HOST_ROLES: readonly string[] = [
-  "kum",
-  "kuma",
-  "domakjin",
-  "domakjinka",
-] satisfies HostRole[];
+const ROLES: readonly string[] = HOST_ROLES;
+const PHASES: readonly unknown[] = CUT_PHASES;
 const PRESETS: readonly string[] = DEDICATION_PRESETS;
 
 const isParticipant = (v: unknown): v is Participant =>
@@ -58,37 +55,28 @@ const isDedication = (v: unknown): v is Dedication =>
 const isSetup = (v: unknown): v is Setup =>
   isRecord(v) &&
   isString(v.hostRole) &&
-  HOST_ROLES.includes(v.hostRole) &&
+  ROLES.includes(v.hostRole) &&
   isArrayOf(v.participants, isParticipant) &&
   isArrayOf(v.dedications, isDedication);
 
-const isRecipient = (v: unknown): v is Recipient =>
-  isRecord(v) && (v.kind === "person" || v.kind === "dedication") && isString(v.id);
+const isIndexBelow = (v: unknown, length: number): v is number =>
+  Number.isInteger(v) && (v as number) >= 0 && (v as number) < length;
 
-const sameRecipient = (a: Recipient, b: Recipient) => a.kind === b.kind && a.id === b.id;
-
-/** The cut pie must belong to this table: every recipient known, coin inside the pie. */
+/** The cut pie must fit this table: one slice per recipient, the coin inside, turns 0…k−1 once each. */
 function isCuttingFor(setup: Setup, v: unknown): v is Cutting {
-  if (!isRecord(v) || !isArrayOf(v.order, isRecipient)) return false;
-  const known = new Set([
-    ...setup.participants.map((p) => `person:${p.id}`),
-    ...setup.dedications.map((d) => `dedication:${d.id}`),
-  ]);
-  const { order, coinSlice, slices } = v;
+  if (!isRecord(v) || !Array.isArray(v.slices)) return false;
+  const slices: unknown[] = v.slices;
+  const turns = slices.filter((turn) => turn !== null);
   return (
-    order.every((r) => known.has(`${r.kind}:${r.id}`)) &&
-    Number.isInteger(coinSlice) &&
-    (coinSlice as number) >= 0 &&
-    (coinSlice as number) < order.length &&
-    Array.isArray(slices) &&
-    slices.length === order.length &&
-    slices.every((s) => s === null || (isRecipient(s) && order.some((r) => sameRecipient(r, s))))
+    slices.length === sliceCount(setup) &&
+    isIndexBelow(v.coinSlice, slices.length) &&
+    turns.every((turn) => isIndexBelow(turn, turns.length)) &&
+    new Set(turns).size === turns.length
   );
 }
 
 function isCeremonyState(v: unknown): v is CeremonyState {
   if (!isRecord(v) || !isSetup(v.setup)) return false;
   if (v.phase === "setup") return true;
-  const cutPhases: unknown[] = ["picking", "searching", "revealed"];
-  return cutPhases.includes(v.phase) && isCuttingFor(v.setup, v.cutting);
+  return PHASES.includes(v.phase) && isCuttingFor(v.setup, v.cutting);
 }

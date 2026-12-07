@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { pasteGuests, pickSlices } from "./helpers";
+import { cutPie, pickSlices, seatGuests } from "./helpers";
 
 async function seriousViolations(page: Page) {
   const { violations } = await new AxeBuilder({ page })
@@ -14,12 +14,11 @@ async function seriousViolations(page: Page) {
 test("no serious accessibility problems while setting the table, cutting, or revealing", async ({
   page,
 }) => {
-  await page.goto("/");
-  await pasteGuests(page, ["Марија", "Петар"]);
+  await seatGuests(page, ["Марија", "Петар"]);
   await page.getByRole("button", { name: "За куќата" }).click();
   expect(await seriousViolations(page), "setup").toEqual([]);
 
-  await page.getByRole("button", { name: "Исечи ја питата" }).click();
+  await cutPie(page);
   await pickSlices(page, 1);
   expect(await seriousViolations(page), "cutting").toEqual([]);
 
