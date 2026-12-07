@@ -53,6 +53,7 @@ export type Messages = {
   start: string;
   startNeedsGuest: string;
 
+  pieLabel: string;
   pickForPerson: (vocative: string, name: string) => string;
   pickDedication: (vocative: string, label: string) => string;
   progress: (done: number, total: number) => string;

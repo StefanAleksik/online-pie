@@ -61,3 +61,30 @@
       repeating-linear-gradient(90deg, rgb(110 90 60 / 0.05) 0 1px, transparent 1px 4px);
   }
 }
+
+@layer components {
+  .pie-tag {
+    font-family: var(--font-display);
+    font-weight: 700;
+    fill: var(--color-thread);
+    stroke: var(--color-linen);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    pointer-events: none;
+  }
+
+  .pie-slice {
+    outline: none;
+  }
+
+  .pie-slice-free:hover .pie-cut {
+    fill: rgb(255 230 170 / 0.18);
+  }
+
+  .pie-slice:focus-visible .pie-cut {
+    stroke: var(--color-coin-light);
+    stroke-width: 5px;
+    stroke-opacity: 1;
+  }
+}

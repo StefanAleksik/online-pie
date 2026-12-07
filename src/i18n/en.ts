@@ -58,6 +58,7 @@ export const en: Messages = {
   start: "Cut the pie",
   startNeedsGuest: "Add at least one guest to cut the pie.",
 
+  pieLabel: "The pie",
   pickForPerson: (vocative, name) => `Come on, ${vocative}, pick a slice for ${name}`,
   pickDedication: (vocative, label) => `Come on, ${vocative}, pick the slice “${label}”`,
   progress: (done, total) => `${done} of ${total} slices handed out`,

@@ -58,6 +58,7 @@ export const mk: Messages = {
   start: "Исечи ја питата",
   startNeedsGuest: "Додај барем еден гостин за да ја исечеш питата.",
 
+  pieLabel: "Питата",
   pickForPerson: (vocative, name) => `Ајде ${vocative}, бирај парче за ${name}`,
   pickDedication: (vocative, label) => `Ајде ${vocative}, бирај го парчето „${label}“`,
   progress: (done, total) => `Поделени ${done} од ${total} парчиња`,
