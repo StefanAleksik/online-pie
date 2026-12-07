@@ -5,6 +5,8 @@
     "": {
       "name": "online-pie",
       "dependencies": {
+        "@fontsource-variable/alegreya": "^5.3.1",
+        "@fontsource/alegreya-sans": "^5.3.1",
         "canvas-confetti": "^1.9.4",
         "d3-shape": "^3.2.1",
         "motion": "^15.0.1",
@@ -68,6 +70,10 @@
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.6.10", "", { "os": "win32", "cpu": "x64" }, "sha512-JxmB7xWbMJxYhuEh/3E3GuVyp0aU1Yzw2RZDF6IstobKAlpXvh3FjBx1F6g66sETvqPuBzE6l2CNGWdptIILPA=="],
 
     "@exodus/bytes": ["@exodus/bytes@1.16.0", "", { "peerDependencies": { "@noble/hashes": "^1.8.0 || ^2.0.0" }, "optionalPeers": ["@noble/hashes"] }, "sha512-IcpW84uEn3N7ETtNZMlxKhfl6Pec8rUNGOTBtWbK1FKhJxIFAptZyVrvVRVBimAJxJCgc3PxepxkdWWG4DVzfA=="],
+
+    "@fontsource-variable/alegreya": ["@fontsource-variable/alegreya@5.3.1", "", {}, "sha512-1aL3S6FZfgg6ITpoqMmYz726j9AbE/ShtDuDsMCWYqPasdKIjMZ8dAQCI3rHHL0K8dMxyUNBWXUarbXkCmhqDQ=="],
+
+    "@fontsource/alegreya-sans": ["@fontsource/alegreya-sans@5.3.1", "", {}, "sha512-EH/iPckWBdlqaMAmm3nnr8JSa/7uFQ+3SzEpSM9ATPz7tHI06Ik4NPkYS/U3c7SpS3GAU3LBR6i4qADLPnChKg=="],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 

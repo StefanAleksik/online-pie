@@ -20,6 +20,8 @@
     "node": ">=22.12"
   },
   "dependencies": {
+    "@fontsource-variable/alegreya": "^5.3.1",
+    "@fontsource/alegreya-sans": "^5.3.1",
     "canvas-confetti": "^1.9.4",
     "d3-shape": "^3.2.1",
     "motion": "^15.0.1",
