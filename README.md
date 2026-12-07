@@ -1,70 +1,46 @@
-# Getting Started with Create React App
+# Paricheto.mk
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Cut the New Year pie online. Add the people at the table, hand out a slice to each of
+them, and find out who gets the hidden coin (паричето) this year.
 
-## Available Scripts
+## How it works
 
-In the project directory, you can run:
+1. **Setup.** Choose who is cutting (кум, кума, домаќин or домаќинка). Add people one by one
+   or paste and upload a list (CSV/TXT, one person per row). Reorder or shuffle them, and
+   switch on the traditional slices such as *За Бога* or *За куќата*.
+2. **Cutting.** The pie is split into one slice per recipient. The coin is "baked in" at a
+   random slice, chosen with `crypto.getRandomValues`. The host taps a slice for each recipient
+   in turn. Traditional slices are handed out first.
+3. **Reveal.** After every slice is handed out, everyone searches for the coin. The winner
+   is announced and can be shared as an image card. A coin found in a traditional slice
+   means luck for the whole household.
 
-### `yarn start`
+The app is available in Macedonian (default) and English. The ceremony state is kept in
+`localStorage`, so a refresh doesn't lose it.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+## Stack
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+Vite 8 · React 19 · TypeScript 7.1 · Tailwind CSS 4 · Motion · d3-shape · Vitest 5 ·
+Testing Library · Playwright · Biome · bun
 
-### `yarn test`
+## Scripts
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```sh
+bun install
+bun run dev        # dev server
+bun run check      # typecheck + lint + unit/component tests
+bun run test:e2e   # Playwright (run `bunx playwright install chromium` once)
+bun run build      # production build to dist/
+```
 
-### `yarn build`
+## Project layout
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+- `src/domain/` holds the pure ceremony logic (reducer, name parsing, randomness,
+  persistence). It has no React and is fully unit-tested.
+- `src/i18n/` holds the typed Macedonian and English dictionaries.
+- `src/features/` holds the `setup`, `pie` and `reveal` screens.
+- `src/config.ts` holds the limits, timings, preset traditional slices and sponsor banner.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## Deployment
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `yarn eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
-
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
-
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `yarn build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+Netlify builds the site using `netlify.toml` (Node 26, bun) and publishes `dist/`.

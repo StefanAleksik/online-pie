@@ -1,1 +1,0 @@
-export {getRndInteger} from './random'

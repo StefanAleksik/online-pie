@@ -1,0 +1,14 @@
+[build]
+  # Netlify auto-detects bun only via the legacy bun.lockb, so install explicitly.
+  command = "bun install --frozen-lockfile && bun run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "26"
+  BUN_VERSION = "1.3.10"
+
+# The old app had a separate /pie route; it is now a phase on the home page.
+[[redirects]]
+  from = "/pie"
+  to = "/"
+  status = 301
