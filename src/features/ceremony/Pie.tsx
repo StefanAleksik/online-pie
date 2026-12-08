@@ -26,11 +26,13 @@ type Props = {
 };
 
 const RADIUS = 170;
-const VIEW = 210;
 /** Name tags only fit on slices of a pie cut this small or smaller. */
 const TAG_LIMIT = 12;
 /** How far a slice slides out of the tray once handed out, and the coin slice at the reveal. */
 const LIFT = { taken: 16, coin: 34 };
+/** Half the view box: a handed-out slice just reaches the tray's rim; the coin slice's
+ * extra lift spills past it (the svg is overflow-visible). */
+const VIEW = RADIUS + LIFT.taken + 8;
 
 const SPRING: Transition = { type: "spring", stiffness: 240, damping: 22 };
 const wiggle = (index: number): Transition => ({

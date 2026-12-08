@@ -27,7 +27,7 @@ export function PieStage({ state, dispatch }: Props) {
     const count = Math.max(1, sliceCount(state.setup));
     const slices: PieSlice[] = Array.from({ length: count }, () => ({ takenBy: null, label: "" }));
     return (
-      <div className="mx-auto w-full max-w-60 sm:max-w-sm lg:max-w-xl lg:pt-6">
+      <div className="mx-auto w-full max-w-72 sm:max-w-md lg:max-w-[min(100%,72vh)] lg:pt-6">
         <Pie mode="preview" slices={slices} label={t.pieLabel} />
       </div>
     );

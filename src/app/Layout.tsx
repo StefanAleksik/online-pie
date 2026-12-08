@@ -6,7 +6,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const { t } = useLocale();
   return (
     <div className="table-wood flex min-h-dvh flex-col text-base">
-      <header className="mx-auto flex w-full max-w-6xl items-baseline justify-between gap-4 px-4 pt-4 sm:px-6">
+      <header className="mx-auto flex w-full max-w-7xl items-baseline justify-between gap-4 px-4 pt-4 sm:px-6">
         <h1 className="font-display text-xl font-extrabold tracking-tight text-linen [text-shadow:0_1px_3px_rgb(0_0_0/0.6)]">
           Paricheto.mk
           <span className="ml-3 hidden font-sans text-base font-normal text-linen/80 sm:inline">
@@ -15,7 +15,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </h1>
         <LanguageToggle />
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">{children}</main>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">{children}</main>
       {sponsor.enabled && (
         <footer className="flex items-center justify-center gap-3 px-4 pb-5 text-linen/85">
           <span className="text-sm">{t.sponsoredBy}</span>
